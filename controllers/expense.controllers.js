@@ -2,24 +2,22 @@ const Expense = require("../models/expense.model");
 
 const addExpense = async (req, res) => {
   try {
-    const expense = await Expense.create(req.body);
-    res
-      .status(201)
-      .json({
-        status: "success",
-        message: "Expense Added Successfully",
-        data: { expense: expense },
-      });
+    const newExpense = { ...req.body }; //
+    newExpense.userId = req.userId; //
+    const expense = await Expense.create(newExpense);
+    res.status(201).json({
+      status: "success",
+      message: "Expense Added Successfully",
+      data: { expense: expense },
+    });
   } catch (error) {
-    res
-      .status(400)
-      .json({ status: "fail", message: error.message });
+    res.status(400).json({ status: "fail", message: error.message });
   }
 };
 
 const deleteExpense = async (req, res) => {
   try {
-    const expense = await Expense.findOneAndDelete({ comment: req.params.comment });
+    const expense = await Expense.findByIdAndDelete(req.params.id);
     res.status(200).json({
       status: "success",
       message: "Expense Deleted Successfully",
@@ -32,11 +30,20 @@ const deleteExpense = async (req, res) => {
 
 const updateExpense = async (req, res) => {
   try {
-    const expense = await Expense.findOneAndUpdate({ comment: req.params.comment }, req.body,{new:true});
+    const expense = await Expense.findByIdAndUpdate(req.params.id, req.body, {
+      new: true, // return updated document
+      runValidators: true, // validate against schema
+    });
+    if (!expense) {
+      return res.status(404).json({
+        status: "fail",
+        message: "Expense not found",
+      });
+    }
     res.status(200).json({
       status: "success",
       message: "Expense Updated Successfully",
-      data: { expense: expense },
+      data: { expense },
     });
   } catch (error) {
     res.status(400).json({ status: "ERROR", message: error.message });
@@ -45,31 +52,34 @@ const updateExpense = async (req, res) => {
 
 const getExpense = async (req, res) => {
   try {
-      const sortBy = req.query.sortBy || "date";
-      const order = req.query.order==="desc"?-1:1;
+    const sortBy = req.query.sortBy || "date";
+    const order = req.query.order || "desc";
 
    
-    const expense = await Expense.find().sort({[sortBy]:order});
+    const expenses = await Expense.find({ userId: req.userId }).sort({
+      [sortBy]: order === "desc" ? -1 : 1,
+    });
+
     res.status(200).json({
       status: "success",
-      length: expense.length,
-      data: { expense: expense },
+      length: expenses.length,
+      data: { expenses },
     });
   } catch (error) {
     res.status(404).json({ status: "fail", message: error.message });
   }
 };
 
-const getExpenseByComment = async (req, res) => {
+
+
+const getExpenseById = async (req, res) => {
   try {
-    const expense = await Expense.find({ comment: req.params.comment });
-    res
-      .status(200)
-      .json({
-        status: "success",
-        message: "Expense Found",
-        data: { expense: expense },
-      });
+    const expense = await Expense.find(req.params.id);
+    res.status(200).json({
+      status: "success",
+      message: "Expense Found",
+      data: { expense: expense },
+    });
   } catch (error) {
     res.status(404).json({ status: "fail", message: "Can't Find Expense" });
   }
@@ -80,5 +90,23 @@ module.exports = {
   deleteExpense,
   updateExpense,
   getExpense,
-  getExpenseByComment,
+  getExpenseById,
 };
+
+
+
+// const getExpense = async (req, res) => {
+//   try {
+//       const sortBy = req.query.sortBy || "date";
+//       const order = req.query.order==="desc"?-1:1;
+
+//     const expense = await Expense.find(req.userId).sort({[sortBy]:order});
+//     res.status(200).json({
+//       status: "success",
+//       length: expense.length,
+//       data: { expense:expense },
+//     });
+//   } catch (error) {
+//     res.status(404).json({ status: "fail", message: error.message });
+//   }
+// };

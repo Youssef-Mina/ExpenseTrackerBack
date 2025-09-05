@@ -6,14 +6,14 @@ const router = express.Router();
 
 router
   .route("/")
-  .post(incomeControllers.addIncome)
-  .get(incomeControllers.getIncome);
-  // .get(userControllers.protectRoutes,incomeControllers.getIncome);
+  .post(userControllers.protectRoutes,incomeControllers.addIncome)
+  .get(userControllers.protectRoutes,incomeControllers.getIncome);
+
 
 router
-  .route("/:comment")
-  .get(incomeControllers.getIncomeByComment)
-  .delete(incomeControllers.deleteIncome)
-  .patch(incomeControllers.updateIncome);
+  .route("/:id")
+  .get(userControllers.protectRoutes,incomeControllers.getIncomeById)
+  .delete(userControllers.protectRoutes,incomeControllers.deleteIncome)
+  .patch(userControllers.protectRoutes,incomeControllers.updateIncome);
 
 module.exports = router;
